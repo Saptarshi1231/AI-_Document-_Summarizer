@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Distill – AI Document Summarizer</title>
+  <meta name="description" content="Upload a PDF, Word or text file and get the key sentences in under a second.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <nav class="bar" aria-label="Account">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3" width="18" height="4" rx="1" fill="#FFE14D"/><rect x="2" y="9" width="12" height="2" rx="1" fill="#171C2B"/><rect x="2" y="13" width="18" height="4" rx="1" fill="#FFE14D"/><rect x="2" y="19" width="8" height="2" rx="1" fill="#171C2B"/></svg>Distill</a>
+    <div id="guest" class="acct">
+      <button id="openLogin" class="ghost" type="button">Log in</button>
+      <button id="openSignup" class="primary" type="button">Sign up</button>
+    </div>
+    <div id="member" class="acct" hidden>
+      <span id="who"></span>
+      <button id="logout" class="ghost" type="button">Log out</button>
+    </div>
+  </nav>
+
+  <dialog id="authDlg" aria-labelledby="authTitle">
+    <form id="authForm" novalidate>
+      <h2 id="authTitle">Log in</h2>
+      <label id="nameRow">Name<input id="aName" type="text" autocomplete="name" maxlength="60"></label>
+      <label>Email<input id="aEmail" type="email" autocomplete="email" required></label>
+      <label>Password<input id="aPass" type="password" autocomplete="current-password" minlength="8" required></label>
+      <p id="authErr" class="err" role="alert"></p>
+      <div class="actions">
+        <button id="authGo" class="primary" type="submit">Log in</button>
+        <button id="authCancel" class="ghost" type="button">Cancel</button>
+      </div>
+      <p class="switch"><span id="switchText">No account yet?</span> <button id="authSwitch" class="link" type="button">Sign up</button></p>
+    </form>
+  </dialog>
+
+  <header class="hero">
+    <div class="hero-text">
+      <h1>Long documents, distilled.</h1>
+      <p>Drop in a PDF, Word file or pasted text. Distill picks the sentences that carry the meaning, in under a second, with no AI service to wait for.</p>
+      <a class="cta" href="#workspace">Summarize a document</a>
+    </div>
+    <figure class="sample" aria-label="Example of a summarized paragraph">
+      <p>The report reviews three years of coastal erosion along the eastern shoreline.
+        <mark class="hl h1">Sea walls built in 2019 reduced wave damage by 40 percent in the most exposed districts.</mark>
+        Funding for maintenance, however, has fallen each year since 2021. Residents interviewed for the study described the changes as gradual but steady.
+        <mark class="hl h2">The authors recommend shifting part of the budget from new walls to dune restoration, which costs less and protects wildlife.</mark>
+        An appendix lists every survey site and measurement method.</p>
+      <figcaption>The highlighted sentences are the summary: 2 of 6 kept.</figcaption>
+    </figure>
+  </header>
+
+  <main id="workspace" class="desk">
+    <section class="panel" aria-labelledby="in-h">
+      <h2 id="in-h">Your document</h2>
+
+      <label id="drop" class="drop" for="file">
+        <input id="file" type="file" accept=".pdf,.docx,.txt" hidden>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6m-3 3 3-3 3 3"/></svg>
+        <strong id="dropText">Drop a file here or choose one</strong>
+        <span>PDF, DOCX or TXT, up to 10 MB</span>
+      </label>
+
+      <p class="or"><span>or paste text</span></p>
+      <textarea id="text" rows="8" placeholder="Paste an article, report or notes here."></textarea>
+      <div class="meta"><span id="count">0 words</span><span id="err" role="alert"></span></div>
+
+      <fieldset class="length">
+        <legend>Summary length</legend>
+        <label><input type="radio" name="length" value="short"><span>Short</span></label>
+        <label><input type="radio" name="length" value="medium" checked><span>Medium</span></label>
+        <label><input type="radio" name="length" value="long"><span>Long</span></label>
+      </fieldset>
+
+      <div class="actions">
+        <button id="go" class="primary big" type="button">Summarize</button>
+        <button id="clear" class="ghost big" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel out" aria-live="polite" aria-labelledby="out-h">
+      <h2 id="out-h">Summary</h2>
+      <p id="empty" class="muted">Your summary will appear here, with the key terms and how much shorter it is.</p>
+      <p id="loading" class="muted" hidden>Summarizing…</p>
+
+      <div id="result" hidden>
+        <dl class="stats">
+          <div><dt>Original</dt><dd id="sOrig"></dd></div>
+          <div><dt>Summary</dt><dd id="sSum"></dd></div>
+          <div><dt>Shorter by</dt><dd id="sCut"></dd></div>
+          <div><dt>Time</dt><dd id="sTime"></dd></div>
+        </dl>
+        <div id="summary" class="summary"></div>
+        <h3>Key terms</h3>
+        <div id="keywords" class="chips"></div>
+        <div class="actions">
+          <button id="copy" class="ghost" type="button">Copy summary</button>
+          <button id="download" class="ghost" type="button">Download .txt</button>
+        </div>
+        <p id="guestNote" class="note">Log in to save summaries to your history.</p>
+      </div>
+    </section>
+  </main>
+
+  <section id="historyBox" class="panel history" hidden aria-labelledby="hist-h">
+    <div class="histhead">
+      <h2 id="hist-h">Your history</h2>
+      <button id="clearHistory" class="ghost small" type="button">Clear all</button>
+    </div>
+    <p id="histEmpty" class="muted">Summaries you create while logged in appear here.</p>
+    <ul id="historyList" class="hlist"></ul>
+  </section>
+
+  <footer class="foot">Distill selects existing sentences using TF-IDF and TextRank. It does not rewrite or fact-check your document.</footer>
+  <script src="/static/script.js"></script>
+</body>
+</html>
