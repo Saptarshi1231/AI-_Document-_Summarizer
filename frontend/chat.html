@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat with documents – Distill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/chat.css">
+</head>
+<body>
+<nav class="bar"><a class="brand" href="/">Distill</a><a class="nav-link" href="/">← Summarizer</a><div id="account" class="acct"></div></nav>
+<header class="chat-hero"><p class="eyebrow">DOCUMENT INTELLIGENCE</p><h1>Ask your document anything.</h1><p>Upload a file, ask questions in plain language, and get answers grounded in the document with page citations.</p></header>
+<main class="rag-grid">
+<section class="panel library"><h2>Your documents</h2>
+<label class="drop" id="uploadDrop" for="uploadFile"><input id="uploadFile" type="file" accept=".pdf,.docx,.txt" hidden><strong id="filename">Choose a document to index</strong><span>PDF, DOCX or TXT · up to 10 MB</span></label>
+<button id="uploadButton" class="primary big full">Upload &amp; index document</button><p id="uploadError" class="err" role="alert"></p>
+<ul id="documents" class="document-list"></ul>
+<p class="note">Your documents are private to your account.</p>
+</section>
+<section class="panel conversation"><div class="conversation-head"><div><h2>Document chat</h2><p id="selectedName" class="muted">Select a document to start.</p></div><span class="secure-label">PRIVATE WORKSPACE</span></div>
+<div id="messages" class="messages" aria-live="polite"><p class="muted empty">Your conversation will appear here. Try “What are the key findings?”</p></div>
+<p id="chatError" class="err" role="alert"></p>
+<form id="askForm" class="ask-form"><textarea id="question" rows="2" maxlength="2000" placeholder="Ask a question about the selected document…" disabled required></textarea><div class="ask-bottom"><span class="note">Answers include source file and page references.</span><button id="askButton" class="primary" disabled>Ask document ↗</button></div></form>
+</section>
+</main>
+<script src="/static/chat.js"></script>
+</body></html>

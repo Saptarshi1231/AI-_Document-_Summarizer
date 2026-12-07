@@ -12,6 +12,7 @@ from pydantic import BaseModel, field_validator
 from backend import auth, database
 from backend.document_processor import extract_text
 from backend.summarizer import summarize
+from backend.rag import router as rag_router
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
@@ -26,10 +27,10 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="AI Document Summarizer", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="AI Document Summarizer", version="2.1.0", lifespan=lifespan)
+app.include_router(rag_router)
 
 
-# ---------- auth helpers ----------
 class SignupIn(BaseModel):
     name: str
     email: str
@@ -80,7 +81,6 @@ def set_session_cookie(request: Request, response: Response, token: str) -> None
                         httponly=True, samesite="lax", secure=secure, path="/")
 
 
-# ---------- auth routes ----------
 @app.post("/api/auth/signup", status_code=201)
 def signup(body: SignupIn, request: Request, response: Response):
     try:
@@ -117,7 +117,6 @@ def me(user=Depends(optional_user)):
     return {"user": user}
 
 
-# ---------- summarizing ----------
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
@@ -145,25 +144,18 @@ async def summarize_endpoint(
         name = file.filename
     else:
         content = text
-
     original_words = len(content.split())
     if original_words < MIN_WORDS:
-        raise HTTPException(
-            422,
-            "Not enough text to summarize. Add at least 40 words"
-            + (" (scanned PDFs without selectable text are not supported)." if file else "."),
-        )
-
+        raise HTTPException(422, "Not enough text to summarize. Add at least 40 words"
+                            + (" (scanned PDFs without selectable text are not supported)." if file else "."))
     length = length if length in ("short", "medium", "long") else "medium"
     result = await run_in_threadpool(summarize, content, length)
     summary = " ".join(result["sentences"])
     summary_words = len(summary.split())
     stats = {
-        "original_words": original_words,
-        "summary_words": summary_words,
+        "original_words": original_words, "summary_words": summary_words,
         "reduction_pct": round(100 * (1 - summary_words / original_words), 1),
-        "sentences_total": result["total_sentences"],
-        "sentences_kept": len(result["sentences"]),
+        "sentences_total": result["total_sentences"], "sentences_kept": len(result["sentences"]),
         "seconds": round(time.perf_counter() - started, 2),
     }
     saved_id = None
@@ -171,13 +163,10 @@ async def summarize_endpoint(
         saved_id = await run_in_threadpool(
             database.save_summary, user["id"], name, length, result["sentences"], result["keywords"], stats
         )
-    return {
-        "source": name, "summary": summary, "sentences": result["sentences"],
-        "keywords": result["keywords"], "stats": stats, "saved": saved_id is not None,
-    }
+    return {"source": name, "summary": summary, "sentences": result["sentences"],
+            "keywords": result["keywords"], "stats": stats, "saved": saved_id is not None}
 
 
-# ---------- history ----------
 @app.get("/api/history")
 def history(user=Depends(required_user)):
     return {"items": database.list_history(user["id"])}
@@ -207,6 +196,11 @@ def history_clear(user=Depends(required_user)):
 @app.get("/")
 def index():
     return FileResponse(FRONTEND / "index.html")
+
+
+@app.get("/chat")
+def chat_page():
+    return FileResponse(FRONTEND / "chat.html")
 
 
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
